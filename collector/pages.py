@@ -62,9 +62,10 @@ def sellers():
     out = {}
     for i, (pos, sid) in enumerate(marks):
         block = js[pos:marks[i + 1][0] if i + 1 < len(marks) else len(js)]
-        name = re.search(r"name: '([^']+)'", block)
-        city = re.search(r"city: '([^']*)'", block)
-        out.setdefault(sid, {'name': name.group(1) if name else sid, 'city': city.group(1) if city else ''})
+        get = lambda rx: (re.search(rx, block) or [None, ''])[1]
+        out.setdefault(sid, {'name': get(r"name: '([^']+)'") or sid, 'city': get(r"city: '([^']*)'"),
+                             'channel': get(r"channel: '(?:https://t\.me/)?(\w+)'"), 'subs': int(get(r"subscribers: (\d+)") or 0),
+                             'tagline': get(r"tagline: '([^']*)'"), 'person': get(r"person: '([^']*)'")})
     return out
 
 
@@ -91,7 +92,8 @@ def specs(c, s):
     rows = [('Год', c.get('year')), ('Пробег', f"{int(c['mileage']):,}".replace(',', ' ') + ' км' if c.get('mileage') else None),
             ('Двигатель', c.get('engine_line') or (f"{c['volume']} л" if c.get('volume') else None)), ('Топливо', c.get('fuel')),
             ('Коробка', c.get('gearbox')), ('Привод', 'Полный' if c.get('awd') else None),
-            ('Владельцев по ПТС', c.get('owners')), ('Город', s.get('city')), ('Продавец', s.get('name'))]
+            ('Владельцев по ПТС', c.get('owners')), ('Город', s.get('city')), ('Продавец', s.get('name')),
+            ('Telegram-канал', '@' + s['channel'] if s.get('channel') else None)]
     return ''.join(f'<tr><th>{k}</th><td>{e(v)}</td></tr>' for k, v in rows if v)
 
 
@@ -164,11 +166,11 @@ ym({METRIKA},'init',{{ssr:true,clickmap:true,referrer:document.referrer,url:loca
 </script>
 </head>
 <body>
-<header class="top"><a class="logo" href="/">КАР<b>МАРКЕТ</b></a><nav><a href="/#catalog">Каталог</a><a href="/avto/">Марки</a><a href="/live.html">Эфир</a><a href="/blog/">Блог</a></nav></header>
+<header class="top"><a class="logo" href="/">КАР<b>МАРКЕТ</b></a><nav><a href="/#catalog">Каталог</a><a href="/avto/">Марки</a><a href="/perekupy/">Каналы</a><a href="/live.html">Эфир</a><a href="/blog/">Блог</a></nav></header>
 <main class="w">
 {body}
 </main>
-<footer><div class="w" style="padding:0">КарМаркет Россия собирает машины из Telegram-каналов перекупов. Сайт машины не продаёт: цена, состояние и сделка - у продавца в его посте. <a href="/avto/">Все марки</a> · <a href="/blog/">Блог</a></div></footer>
+<footer><div class="w" style="padding:0">КарМаркет Россия собирает машины из Telegram-каналов перекупов. Сайт машины не продаёт: цена, состояние и сделка - у продавца в его посте. <a href="/avto/">Все марки</a> · <a href="/perekupy/">Каналы перекупов</a> · <a href="/blog/">Блог</a></div></footer>
 </body>
 </html>
 """
@@ -196,7 +198,8 @@ def car_page(c, cars, S):
     where = CITY_IN.get(s.get('city'), f"({s['city']})" if s.get('city') else '')
     gap = f", на {krub(c['gap'])} ниже рынка" if c.get('gap') else ''
     title = f"{nm} за {rub(c['price'])}{gap}" + (f" {where}" if where and not where.startswith('(') else '') + ' | КарМаркет'
-    desc = (f"{nm} {where} за {rub(c['price'])}{gap}. {label}. Объявление из Telegram-канала {s['name']} от {day(c['date'])}: "
+    desc = (f"{nm} {where} за {rub(c['price'])}{gap}. {label}. Объявление из Telegram-канала {s['name']}"
+            + (f" (@{s['channel']})" if s.get('channel') else '') + f" от {day(c['date'])}: "
             "состояние, характеристики и ссылка на пост продавца.").replace('  ', ' ')
     imgs = [g['src'] for g in c.get('gallery') or []] or [c['card']]
     mkt = max(c.get('market') or 0, c.get('avito') or 0)
@@ -229,7 +232,7 @@ def car_page(c, cars, S):
 {f'<div class="gap">-{krub(c["gap"])} к рынку</div>' if c.get('gap') else ''}
 {f'<div class="mkt">Рынок по оценке продавца: {rub(mkt)}</div>' if mkt else ''}
 <a class="btn" href="{e(c['source'])}" target="_blank" rel="noopener">Открыть объявление в Telegram</a>
-<a class="btn2" href="/seller.html?id={e(c['seller'])}">Все машины {e(s['name'])}</a>
+<a class="btn2" href="/perekupy/{e(c['seller'])}/">Все машины {e(s['name'])}</a>
 <table>{specs(c, s)}</table></div>
 </div>
 <p class="lead">{e(lead)}</p>
@@ -285,6 +288,46 @@ def hub_page(groups, cars, S):
                  '/avto/', body)
 
 
+def seller_page(sid, s, items, S, all_sellers):
+    on = [x for x in items if x['status'] != 'sold']
+    path, nm, ch = f'/perekupy/{sid}/', s.get('name') or sid, s.get('channel')
+    where = CITY_IN.get(s.get('city'), f"({s['city']})" if s.get('city') else '')
+    subs = s.get('subs') or 0
+    subs_t = (f"{subs // 1000} тыс." if subs >= 10000 else f"{subs:,}".replace(',', '\u00a0')) + ' ' + plural(subs, 'подписчик', 'подписчика', 'подписчиков') if subs else ''
+    title = f"{nm}" + (f" (@{ch})" if ch else '') + f" - машины ниже рынка из Telegram-канала" + (f" {where}" if where and not where.startswith('(') else '') + ' | КарМаркет'
+    desc = (f"{nm}" + (f" @{ch}" if ch else '') + f": {len(on)} {plural(len(on), 'машина', 'машины', 'машин')} в продаже из Telegram-канала перекупа"
+            + (f" {where}" if where else '') + (f", {subs_t}" if subs_t else '') + ". Цены, зазор до рынка и ссылки на посты.")
+    lead = (f"{nm} - Telegram-канал" + (f" @{ch}" if ch else '') + (f" {where}" if where else '') + (f", {subs_t}" if subs_t else '') + '. '
+            + (s.get('tagline') + ' ' if s.get('tagline') else '')
+            + f"Сейчас в канале {len(on)} {plural(len(on), 'машина', 'машины', 'машин')} в продаже и под задатком. КарМаркет собирает объявления канала "
+            'автоматически каждые несколько минут: здесь их удобно смотреть с ценой и зазором до рынка, а покупка идёт через пост продавца.')
+    others = [(x, S.get(x, {})) for x, n in all_sellers if x != sid]
+    ld = [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': f'Машины {nm}', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + url(x), 'name': name(x)} for i, x in enumerate(items[:50])]}]
+    body = (f'<div class="crumbs"><a href="/">Главная</a> / <a href="/perekupy/">Каналы перекупов</a> / {e(nm)}</div>'
+            f'<h1>{e(nm)}: машины из Telegram-канала</h1><p class="lead">{e(lead)}</p>'
+            + (f'<p><a class="btn" style="display:inline-block;padding:12px 20px" href="https://t.me/{e(ch)}" target="_blank" rel="noopener">Открыть канал @{e(ch)}</a></p>' if ch else '')
+            + '<ul class="cards">' + ''.join(card(x, s) for x in items) + '</ul>'
+            + '<h2>Другие каналы перекупов</h2><ul class="tags">'
+            + ''.join(f'<li><a href="/perekupy/{x}/">{e(o.get("name") or x)}' + (f' <small>{e(o.get("city"))}</small>' if o.get('city') else '') + '</a></li>' for x, o in others)
+            + '</ul><p><a href="/seller.html?id=' + e(sid) + '">Витрина продавца</a> · <a href="/blog/kanaly-perekupov-rossii/">Каналы перекупов России</a> · '
+            '<a href="/blog/kak-vybrat-kanal-perekupa/">Как выбрать канал перекупа</a></p>')
+    return shell(title, desc, path, body, ld, noindex=not on)
+
+
+def sellers_hub(all_sellers, S):
+    rows = ''.join(f'<li><a href="/perekupy/{x}/">{e(S.get(x, {}).get("name") or x)}'
+                   + (f' <small>@{e(S[x]["channel"])}</small>' if S.get(x, {}).get('channel') else '')
+                   + (f' <small>{e(S[x]["city"])}</small>' if S.get(x, {}).get('city') else '') + f' <small>{n} авто</small></a></li>' for x, n in all_sellers)
+    body = ('<div class="crumbs"><a href="/">Главная</a> / Каналы перекупов</div><h1>Telegram-каналы перекупов</h1>'
+            f'<p class="lead">{len(all_sellers)} {plural(len(all_sellers), "канал", "канала", "каналов")} медийных перекупов и досок объявлений, '
+            'чьи машины КарМаркет собирает в одну ленту. Откройте канал, чтобы увидеть его машины с ценой и зазором до рынка.</p>'
+            f'<ul class="tags">{rows}</ul><p><a href="/blog/kanaly-perekupov-rossii/">Каналы перекупов России: как выбрать</a> · <a href="/avto/">Машины по маркам</a></p>')
+    return shell(f'Telegram-каналы перекупов с машинами ниже рынка - {len(all_sellers)} каналов | КарМаркет',
+                 'Telegram-каналы перекупов России с машинами ниже рынка: Lex Auto, EVGEN AVTO, DESHMAN_AUTO, AMSTEPDAM и другие. Машины каждого канала в одной ленте.',
+                 '/perekupy/', body)
+
+
 def plural(n, a, b, c):
     n = abs(n) % 100
     return c if 10 < n < 20 else a if n % 10 == 1 else b if 2 <= n % 10 <= 4 else c
@@ -325,6 +368,20 @@ def build(cars, out, state, trusted=True):
         if write(out, p, t, pages, new):
             written.append(p)
         pages[p] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max(x['date'][:10] for x in items)}
+    by_seller = {}
+    for c in cars:
+        by_seller.setdefault(c['seller'], []).append(c)
+    all_sellers = sorted(((x, sum(c['status'] != 'sold' for c in v)) for x, v in by_seller.items()), key=lambda g: -g[1])
+    for sid, items in by_seller.items():
+        p, t = f'/perekupy/{sid}/', seller_page(sid, S.get(sid, {'name': sid}), order(items), S, all_sellers)
+        if write(out, p, t, pages, new):
+            written.append(p)
+        pages[p] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max(x['date'][:10] for x in items), 'kind': 'seller'}
+    t = sellers_hub(all_sellers, S)
+    if write(out, '/perekupy/', t, pages, new):
+        written.append('/perekupy/')
+    pages['/perekupy/'] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max((x['date'][:10] for x in cars), default='')}
+    live |= {f'/perekupy/{x}/' for x in by_seller} | {'/perekupy/'}
     t = hub_page(groups, cars, S)
     if write(out, '/avto/', t, pages, new):
         written.append('/avto/')
@@ -335,6 +392,9 @@ def build(cars, out, state, trusted=True):
                 continue
             if v.get('car'):
                 t = gone_page(p, v.get('t'), cars, S)
+            elif v.get('kind') == 'seller':
+                sid = p.strip('/').split('/')[-1]
+                t = seller_page(sid, S.get(sid, {'name': sid}), [], S, [])
             else:
                 make = p.strip('/').split('/')[-1]
                 t = make_page(make.capitalize(), make, [], S)
