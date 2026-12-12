@@ -45,6 +45,11 @@ jobs:
           test -f out/assets/js/cars.js || exit 0
           python3 tools/push.py site out
           python3 tools/push.py data work/state.json work/review.json
+      - name: Tell Yandex and Bing about new car pages
+        # pages were uploaded in the step above; a failure here never fails the run
+        if: always()
+        continue-on-error: true
+        run: if [ -s work/indexnow.txt ]; then python3 tools/push.py indexnow $(cat work/indexnow.txt); fi
       - name: Notify subscribers about new cars
         # push to phones that turned notifications on; a failure here never fails the run
         if: success()

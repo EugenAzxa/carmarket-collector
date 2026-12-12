@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import boards
 import lex_auto
 import nizherinka
+import pages
 import telegram
 
 SOURCES = (lex_auto, nizherinka, *boards.SOURCES)
@@ -257,13 +258,17 @@ def main():
           + json.dumps(now.isoformat(timespec='seconds')) + ';\nwindow.RECHECKED_AT = '
           + json.dumps(state['rechecked']) + ';\n')
     write_atomic(os.path.join(a.out, 'assets', 'js', 'cars.js'), js)
+    # a page per car for search engines; only changed pages land in out/, new ones go to IndexNow
+    written, fresh = pages.build(ready, a.out, state, trusted=not failed and len(ready) >= 10)
+    write_atomic(os.path.join(os.path.dirname(a.state) or '.', 'indexnow.txt'), '\n'.join(fresh[:5000]))
     write_atomic(a.review or os.path.join(os.path.dirname(a.state) or '.', 'review.json'),
                  json.dumps(review, ensure_ascii=False, indent=1))
     gone = trash(media, ready, soon, failed)
     write_atomic(os.path.join(os.path.dirname(a.state) or '.', 'delete.json'), json.dumps(gone))
     write_atomic(a.state, json.dumps(state, ensure_ascii=False))
     print(f"cars {len(ready)}, reserved {sum(c['status'] == 'reserved' for c in ready)}, "
-          f'upcoming {sum(len(u) for u in soon.values())}, review {len(review)}, to delete {len(gone)}, to notify {len(news)}, failed {failed}')
+          f'upcoming {sum(len(u) for u in soon.values())}, review {len(review)}, to delete {len(gone)}, to notify {len(news)}, '
+          f'pages {len(written)} ({len(fresh)} new), failed {failed}')
     sys.exit(1 if failed else 0)
 
 
