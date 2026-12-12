@@ -72,9 +72,27 @@ def probe(ch, out):
     return r
 
 
+def avatars(out, chans):
+    """320 px avatar from t.me/<channel> (og:image); the t.me/s preview only has 160 px."""
+    for ch in chans:
+        try:
+            src = tg.get(f'https://t.me/{ch}').decode('utf-8', 'replace')
+            m = re.search(r'<meta property="og:image" content="([^"]+)"', src)
+            if m and 'telesco.pe' in m.group(1) or m and 'cdn' in m.group(1):
+                open(os.path.join(out, ch + '.jpg'), 'wb').write(tg.get(html.unescape(m.group(1))))
+                print(ch, 'avatar ok', flush=True)
+            else:
+                print(ch, 'no avatar', m.group(1) if m else None, flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(ch, 'avatar error', e, flush=True)
+        time.sleep(1)
+
+
 def main():
     out, chans = sys.argv[1], sys.argv[2:]
     os.makedirs(out, exist_ok=True)
+    if chans and chans[0] == '--avatars':
+        return avatars(out, chans[1:])
     res = []
     for ch in chans:
         res.append(probe(ch, out))
