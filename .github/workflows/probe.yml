@@ -1,0 +1,25 @@
+# One-off: check candidate channels before adding them (collector/probe.py). Nothing goes to the site.
+name: Probe channels
+
+on:
+  workflow_dispatch:
+    inputs:
+      channels:
+        description: 'Channel names separated by spaces'
+        required: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 collector/probe.py probe ${{ inputs.channels }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe/
+          retention-days: 2
