@@ -139,7 +139,7 @@ h1{font:800 clamp(30px,6vw,48px)/1.05 'Sofia XC','Arial Narrow',sans-serif;margi
 .st{display:inline-block;font-size:13px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-left:6px}.st.active{color:var(--ok);border-color:var(--ok)}
 .mkt{color:var(--mute);font-size:14px}
 .btn{display:block;text-align:center;background:var(--acc);color:#06080c;font-weight:800;text-decoration:none;padding:14px;border-radius:6px;margin:16px 0 8px}
-.tg{color:var(--mute);font-size:13px;margin:18px 0 0}.tg a{color:var(--mute);text-decoration:underline}
+.tg{color:var(--mute);font-size:13px;margin:18px 0 0}.tg a{color:var(--acc);font-weight:700;text-decoration:none}
 .btn2{display:block;text-align:center;border:1px solid var(--line);color:var(--fg);text-decoration:none;padding:12px;border-radius:6px}
 table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400;width:45%}
 ul.n{padding-left:18px}ul.n li{margin:4px 0}
