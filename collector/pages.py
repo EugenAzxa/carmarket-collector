@@ -133,14 +133,13 @@ a{color:var(--acc)}.w{max-width:980px;margin:0 auto;padding:16px}
 .crumbs{font-size:13px;color:var(--mute);margin:4px 0 12px}.crumbs a{color:var(--mute)}
 h1{font:800 clamp(30px,6vw,48px)/1.05 'Sofia XC','Arial Narrow',sans-serif;margin:0 0 12px;letter-spacing:.01em}
 .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
-.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--card);display:block}
-.thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:6px}.thumbs img{width:96px;height:72px;object-fit:cover;border-radius:4px;flex:none}
+.ph{width:100%;height:auto;max-height:72vh;object-fit:contain;border-radius:6px;background:var(--card);display:block}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:6px}.thumbs img{width:96px;height:72px;object-fit:cover;border-radius:4px;flex:none;cursor:pointer}
 .price{font:800 40px/1 'Sofia XC','Arial Narrow',sans-serif}.gap{display:inline-block;background:var(--acc);color:#06080c;font-weight:800;padding:4px 10px;border-radius:4px;margin:8px 0}
 .st{display:inline-block;font-size:13px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-left:6px}.st.active{color:var(--ok);border-color:var(--ok)}
 .mkt{color:var(--mute);font-size:14px}
 .btn{display:block;text-align:center;background:var(--acc);color:#06080c;font-weight:800;text-decoration:none;padding:14px;border-radius:6px;margin:16px 0 8px}
-.tg{border:1px solid var(--acc);background:rgba(255,210,31,.1);border-radius:6px;padding:14px 16px;margin:18px 0}
-.tg b{display:block}.tg p{margin:4px 0 0;color:var(--mute);font-size:14px}.tg .btn{margin:12px 0 0}
+.tg{color:var(--mute);font-size:13px;margin:18px 0 0}.tg a{color:var(--mute);text-decoration:underline}
 .btn2{display:block;text-align:center;border:1px solid var(--line);color:var(--fg);text-decoration:none;padding:12px;border-radius:6px}
 table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400;width:45%}
 ul.n{padding-left:18px}ul.n li{margin:4px 0}
@@ -153,10 +152,10 @@ ul.n{padding-left:18px}ul.n li{margin:4px 0}
 h2{font:800 28px/1.1 'Sofia XC','Arial Narrow',sans-serif;margin:28px 0 12px}p.lead{color:#d6d9df}"""
 
 
+SWAP = "document.querySelector('.ph').src=this.src"  # a thumbnail opens big in place of the main photo
 TG_CHANNEL = 'lowcarmarket'  # our channel, tools/tg_post.py posts there; a click is the "tg_sub" goal
-TG = (f'<div class="tg"><b>Лучшие машины ниже рынка каждый день</b><p>Бот отбирает машины с самым большим зазором из десятков '
-      f'каналов перекупов и публикует их в нашем Telegram-канале.</p><a class="btn" href="https://t.me/{TG_CHANNEL}" target="_blank" '
-      f'rel="noopener" onclick="window.ym&&ym({METRIKA},\'reachGoal\',\'tg_sub\')">Подписаться на @{TG_CHANNEL}</a></div>')
+TG = (f'<p class="tg">Мы отслеживаем каналы перекупов и выкладываем самые выгодные машины в наш Telegram-канал '
+      f'<a href="https://t.me/{TG_CHANNEL}" target="_blank" rel="noopener" onclick="window.ym&&ym({METRIKA},\'reachGoal\',\'tg_sub\')">@{TG_CHANNEL}</a></p>')
 
 
 def shell(title, desc, path, body, ld=(), noindex=False, img=None, tg=True):
@@ -252,14 +251,14 @@ def car_page(c, cars, S):
 <h1>{e(nm)}</h1>
 <div class="grid">
 <div><img class="ph" src="/{e(imgs[0])}" alt="{e(nm)}" width="800" height="600" fetchpriority="high">
-{('<div class="thumbs">' + ''.join(f'<img src="/{e(i)}" alt="{e(nm)}, фото {k + 2}" loading="lazy">' for k, i in enumerate(imgs[1:8])) + '</div>') if len(imgs) > 1 else ''}</div>
+{('<div class="thumbs">' + ''.join(f'<img src="/{e(i)}" alt="{e(nm)}, фото {k + 2}" loading="lazy" onclick="{SWAP}">' for k, i in enumerate(imgs[1:8])) + '</div>') if len(imgs) > 1 else ''}</div>
 <div><div class="price">{rub(c['price'])}<span class="st {c['status']}">{label}</span></div>
 {f'<div class="gap">-{krub(c["gap"])} к рынку</div>' if c.get('gap') else ''}
 {f'<div class="mkt">Рынок по оценке продавца: {rub(mkt)}</div>' if mkt else ''}
 <a class="btn" href="{e(c['source'])}" target="_blank" rel="noopener" onclick="window.ym&&ym({METRIKA},'reachGoal','tg',{{seller:'{e(c['seller'])}'}})">Открыть объявление в Telegram</a>
 <a class="btn2" href="/perekupy/{e(c['seller'])}/">Все машины {e(s['name'])}</a>
-{TG}
-<table>{specs(c, s)}</table></div>
+<table>{specs(c, s)}</table>
+{TG}</div>
 </div>
 <p class="lead">{e(lead)}</p>
 {('<h2>Что пишет продавец</h2><ul class="n">' + ''.join(f'<li>{e(t)}</li>' for t in n) + '</ul>') if n else ''}
