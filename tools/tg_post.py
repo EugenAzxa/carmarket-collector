@@ -76,7 +76,7 @@ def caption(c, s):
     specs = [f"пробег {c['mileage']:,} км".replace(',', ' ') if c.get('mileage') else None, (c.get('gearbox') or '').lower() or None,
              (c.get('fuel') or '').lower() or None, f"{c['volume']} л" if c.get('volume') else None]
     where = ', '.join(x for x in (s.get('city'), s.get('name')) if x)
-    link = f"{push.SITE}{c['page']}?utm_source=tg&utm_medium=channel"
+    link = f"{push.SITE}{c['page']}?utm_source=tg&amp;utm_medium=channel"
     return '\n'.join(x for x in (
         f'<b>{esc(name)}</b>',
         f"{rub(c['price'])}, ниже рынка на {rub(c['gap'])}",
@@ -85,6 +85,7 @@ def caption(c, s):
         esc(where) or None,
         '',
         f'<a href="{link}">Фото, описание и пост продавца</a>',
+        f'Все машины ниже рынка: <a href="{push.SITE}/?utm_source=tg&amp;utm_medium=channel">машиныпонизурынка.рф</a>',
         '',
         esc(tags(c, s)),
     ) if x is not None)
