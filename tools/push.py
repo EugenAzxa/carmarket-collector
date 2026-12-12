@@ -185,16 +185,23 @@ def cmd_indexnow(paths):
     body = json.dumps({'host': host, 'key': INDEXNOW_KEY, 'keyLocation': f'{SITE}/{INDEXNOW_KEY}.txt', 'urlList': urls[:10000]}).encode()
     # Yandex for Russia, Bing for Bing itself and the AI search built on it (ChatGPT, Copilot, DuckDuckGo).
     # IndexNow engines share submissions, sending to both is just insurance.
-    bad = []
+    # One engine refusing is only a warning (Bing answered 403 SiteVerificationNotCompleted for weeks
+    # and every publish run "failed" although the articles were live); the run fails only if all refuse.
+    bad, ok = [], 0
     for engine in ('https://yandex.com/indexnow', 'https://www.bing.com/indexnow'):
         req = urllib.request.Request(engine, data=body, method='POST', headers={'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'carmarket-deploy'})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 print('indexnow', engine.split('/')[2], r.status, len(urls), 'urls')
+                ok += 1
         except urllib.error.HTTPError as e:
             bad.append(f'{engine}: {e.code} {e.read()[:200]!r}')
-    if bad:
-        sys.exit('indexnow failed ' + '; '.join(bad))
+        except (urllib.error.URLError, OSError) as e:
+            bad.append(f'{engine}: {e}')
+    for b in bad:
+        print('indexnow warning', b)
+    if not ok:
+        sys.exit('indexnow failed everywhere')
 
 
 def main(a):
