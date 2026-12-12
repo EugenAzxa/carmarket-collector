@@ -139,6 +139,8 @@ h1{font:800 clamp(30px,6vw,48px)/1.05 'Sofia XC','Arial Narrow',sans-serif;margi
 .st{display:inline-block;font-size:13px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-left:6px}.st.active{color:var(--ok);border-color:var(--ok)}
 .mkt{color:var(--mute);font-size:14px}
 .btn{display:block;text-align:center;background:var(--acc);color:#06080c;font-weight:800;text-decoration:none;padding:14px;border-radius:6px;margin:16px 0 8px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.pc{grid-template-columns:1fr}}
+.pc>div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
 .tg{color:var(--mute);font-size:13px;margin:18px 0 0}.tg a{color:var(--acc);font-weight:700;text-decoration:none}
 .btn2{display:block;text-align:center;border:1px solid var(--line);color:var(--fg);text-decoration:none;padding:12px;border-radius:6px}
 table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400;width:45%}
@@ -216,6 +218,38 @@ def similar(c, cars, n=6):
     return (same + near)[:n]
 
 
+def load_models():
+    """What a model is good at and what to check on a viewing, by generation (collector/models.json).
+    About the model, never about one car: we have not seen the car."""
+    f = os.path.join(HERE, 'models.json')
+    return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else []
+
+
+MODELS = load_models()
+
+
+def model_info(c):
+    y = c.get('year')
+    if not y:
+        return None  # no year, no generation
+    for m in MODELS:
+        if (m['make'].lower() == c['make'].lower() and re.match(m['model'], (c.get('model') or '').lower())
+                and m['from'] <= y <= m['to']):
+            return m
+    return None
+
+
+def model_block(c):
+    m = model_info(c)
+    if not m:
+        return ''
+    li = lambda xs: ''.join(f'<li>{e(x)}</li>' for x in xs)
+    return (f'<h2>{e(m["gen"])}: чем хорош и на что смотреть</h2><div class="pc">'
+            f'<div><b>Чем хороша модель</b><ul class="n">{li(m["plus"])}</ul></div>'
+            f'<div><b>На что смотреть при осмотре</b><ul class="n">{li(m["check"])}</ul></div></div>'
+            '<p class="mkt">Это общие сведения о модели, а не о конкретной машине. Её состояние проверяйте на осмотре и по VIN.</p>')
+
+
 def car_page(c, cars, S):
     s = S.get(c['seller'], {'name': c['seller'], 'city': ''})
     nm, path, (label, avail) = name(c), url(c), STATUS.get(c['status'], STATUS['active'])
@@ -262,6 +296,7 @@ def car_page(c, cars, S):
 </div>
 <p class="lead">{e(lead)}</p>
 {('<h2>Что пишет продавец</h2><ul class="n">' + ''.join(f'<li>{e(t)}</li>' for t in n) + '</ul>') if n else ''}
+{model_block(c)}
 <p class="mkt">Данные взяты из поста продавца и могут быть неточными. Перед покупкой проверьте машину по VIN и на осмотре: <a href="/blog/proverka-avto-pered-pokupkoj/">чек-лист проверки</a>, <a href="/blog/chto-takoe-zazor/">что такое зазор до рынка</a>.</p>
 {('<h2>Похожие машины</h2><ul class="cards">' + ''.join(card(x, S.get(x['seller'], {})) for x in sim) + '</ul>') if sim else ''}
 <p><a href="/avto/{make_slug(c)}/">Все {e(c['make'])} ниже рынка</a> · <a href="/#catalog">Каталог с фильтрами</a></p>"""
