@@ -139,6 +139,8 @@ h1{font:800 clamp(30px,6vw,48px)/1.05 'Sofia XC','Arial Narrow',sans-serif;margi
 .st{display:inline-block;font-size:13px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-left:6px}.st.active{color:var(--ok);border-color:var(--ok)}
 .mkt{color:var(--mute);font-size:14px}
 .btn{display:block;text-align:center;background:var(--acc);color:#06080c;font-weight:800;text-decoration:none;padding:14px;border-radius:6px;margin:16px 0 8px}
+.tg{border:1px solid var(--acc);background:rgba(255,210,31,.1);border-radius:6px;padding:14px 16px;margin:18px 0}
+.tg b{display:block}.tg p{margin:4px 0 0;color:var(--mute);font-size:14px}.tg .btn{margin:12px 0 0}
 .btn2{display:block;text-align:center;border:1px solid var(--line);color:var(--fg);text-decoration:none;padding:12px;border-radius:6px}
 table{width:100%;border-collapse:collapse;margin:16px 0}th,td{text-align:left;padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400;width:45%}
 ul.n{padding-left:18px}ul.n li{margin:4px 0}
@@ -151,7 +153,13 @@ ul.n{padding-left:18px}ul.n li{margin:4px 0}
 h2{font:800 28px/1.1 'Sofia XC','Arial Narrow',sans-serif;margin:28px 0 12px}p.lead{color:#d6d9df}"""
 
 
-def shell(title, desc, path, body, ld=(), noindex=False, img=None):
+TG_CHANNEL = 'lowcarmarket'  # our channel, tools/tg_post.py posts there; a click is the "tg_sub" goal
+TG = (f'<div class="tg"><b>Лучшие машины ниже рынка каждый день</b><p>Бот отбирает машины с самым большим зазором из десятков '
+      f'каналов перекупов и публикует их в нашем Telegram-канале.</p><a class="btn" href="https://t.me/{TG_CHANNEL}" target="_blank" '
+      f'rel="noopener" onclick="window.ym&&ym({METRIKA},\'reachGoal\',\'tg_sub\')">Подписаться на @{TG_CHANNEL}</a></div>')
+
+
+def shell(title, desc, path, body, ld=(), noindex=False, img=None, tg=True):
     lds = ''.join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace('</', '<' + chr(92) + '/') + '</script>' for x in ld)
     og = f'{SITE}/{img}' if img else f'{SITE}/assets/img/og.jpg'
     return f"""<!doctype html>
@@ -185,6 +193,7 @@ ym({METRIKA},'init',{{ssr:true,clickmap:true,referrer:document.referrer,url:loca
 <header class="top"><a class="logo" href="/">КАР<b>МАРКЕТ</b></a><nav><a href="/#catalog">Каталог</a><a href="/avto/">Марки</a><a href="/perekupy/">Каналы</a><a href="/goroda/">Города</a><a href="/live.html">Эфир</a><a href="/blog/">Блог</a></nav></header>
 <main class="w">
 {body}
+{TG if tg else ''}
 </main>
 <footer><div class="w" style="padding:0">КарМаркет Россия собирает машины из Telegram-каналов перекупов. Сайт машины не продаёт: цена, состояние и сделка - у продавца в его посте. <a href="/avto/">Все марки</a> · <a href="/goroda/">Города</a> · <a href="/perekupy/">Каналы перекупов</a> · <a href="/blog/">Блог</a></div></footer>
 </body>
@@ -249,6 +258,7 @@ def car_page(c, cars, S):
 {f'<div class="mkt">Рынок по оценке продавца: {rub(mkt)}</div>' if mkt else ''}
 <a class="btn" href="{e(c['source'])}" target="_blank" rel="noopener" onclick="window.ym&&ym({METRIKA},'reachGoal','tg',{{seller:'{e(c['seller'])}'}})">Открыть объявление в Telegram</a>
 <a class="btn2" href="/perekupy/{e(c['seller'])}/">Все машины {e(s['name'])}</a>
+{TG}
 <table>{specs(c, s)}</table></div>
 </div>
 <p class="lead">{e(lead)}</p>
@@ -256,7 +266,7 @@ def car_page(c, cars, S):
 <p class="mkt">Данные взяты из поста продавца и могут быть неточными. Перед покупкой проверьте машину по VIN и на осмотре: <a href="/blog/proverka-avto-pered-pokupkoj/">чек-лист проверки</a>, <a href="/blog/chto-takoe-zazor/">что такое зазор до рынка</a>.</p>
 {('<h2>Похожие машины</h2><ul class="cards">' + ''.join(card(x, S.get(x['seller'], {})) for x in sim) + '</ul>') if sim else ''}
 <p><a href="/avto/{make_slug(c)}/">Все {e(c['make'])} ниже рынка</a> · <a href="/#catalog">Каталог с фильтрами</a></p>"""
-    return shell(title, desc, path, body, ld, img=imgs[0])
+    return shell(title, desc, path, body, ld, img=imgs[0], tg=False)
 
 
 def gone_page(path, title, cars, S):
