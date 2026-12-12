@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -130,7 +131,10 @@ def send(token, jpg, text):
                  + jpg + f'\r\n--{b}--\r\n'.encode())
     req = urllib.request.Request(f'https://api.telegram.org/bot{token}/sendPhoto', data=b''.join(parts),
                                  headers={'Content-Type': f'multipart/form-data; boundary={b}'})
-    r = json.loads(urllib.request.urlopen(req, timeout=60).read())
+    try:
+        r = json.loads(urllib.request.urlopen(req, timeout=60).read())
+    except urllib.error.HTTPError as e:  # Telegram says why: "bot is not a member of the channel chat", "need administrator rights"
+        sys.exit(f'tg: {e.code} {e.read().decode("utf-8", "replace")[:300]}')
     if not r.get('ok'):
         raise RuntimeError(r)
     return r['result']['message_id']
