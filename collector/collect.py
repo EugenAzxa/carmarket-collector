@@ -46,6 +46,8 @@ def load_state(path):
     out = {'channels': state.get('channels', {}), 'media': state.get('media', {}), 'rechecked': state.get('rechecked'), 'checked': state.get('checked', {})}
     if 'notified' in state:  # absent = push notifications never ran: the first run only remembers
         out['notified'] = state['notified']
+    if 'pages' in state:  # car pages already on the server and their hashes (collector/pages.py)
+        out['pages'] = state['pages']
     return out
 
 
