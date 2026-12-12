@@ -163,6 +163,98 @@ window.SELLERS['evan-perekup'] = board('evan-perekup', {
   city: 'Санкт-Петербург', subscribers: 782, channel: 'evanperekup', a: '#d03030', b: '#280707'
 });
 
+// third batch, 12.12.2026 (collector/boards.py SOURCES); city only where the channel says it
+window.SELLERS['ben-auto'] = board('ben-auto', {
+  name: 'BEN-AUTO', plate: 'BEN-AUTO', person: 'Авто по низу рынка', title: 'BEN-AUTO',
+  tagline: '10 лет в автопродажах: самые жирные варианты по низу рынка с хорошим зазором.',
+  city: '', subscribers: 63200, channel: 'benauto777', a: '#e83032', b: '#340909'
+});
+window.SELLERS['chester'] = board('chester', {
+  name: 'Тачки от Честера', plate: 'ЧЕСТЕР', person: 'Перекуп Илья Честер', title: 'Тачки от Честера',
+  tagline: 'Машины, на которых зарабатывают: рынок, оценка Авито и цена в каждом посте.',
+  city: '', subscribers: 25700, channel: 'chester_perekup76', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['ponizu61'] = board('ponizu61', {
+  name: 'PONIZU61', plate: 'PONIZU61', person: 'Перекуп Дмитрий из Ростова', title: 'PONIZU61',
+  tagline: 'Личные авто ниже первых цен, на которых можно заработать.',
+  city: 'Ростов-на-Дону', subscribers: 39000, channel: 'PONIZU61', a: '#ddcc3b', b: '#342f09'
+});
+window.SELLERS['pontorezka'] = board('pontorezka', {
+  name: 'Понторезка продажи', plate: 'ПОНТОРЕЗКА', person: 'Автомобили ниже рынка', title: 'Понторезка продажи',
+  tagline: 'Автомобили ниже рынка, можно предложить своё авто.',
+  city: '', subscribers: 19400, channel: 'PontorezkaSALE7777', a: '#ade830', b: '#263409'
+});
+window.SELLERS['revup-cars'] = board('revup-cars', {
+  name: 'RevUpCars', plate: 'REVUP CARS', person: 'Купить и продать авто', title: 'RevUpCars',
+  tagline: 'Покупка, продажа и комиссия автомобилей.',
+  city: '', subscribers: 38700, channel: 'RevUpCars999', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['tur-avto'] = board('tur-avto', {
+  name: 'TUR_AVTO', plate: 'TUR AVTO', person: 'Ниже рынка', title: 'TUR_AVTO',
+  tagline: 'Обзоры и продажа авто ниже рынка: цена в посте до старта продаж.',
+  city: '', subscribers: 93100, channel: 'TurAvto71', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['perekupskij-dvizh'] = board('perekupskij-dvizh', {
+  name: 'Перекупский Движ', plate: 'ДВИЖ', person: 'Выкуп и продажа 24/7', title: 'Перекупский Движ',
+  tagline: 'Выкуп и продажа авто в любом состоянии, недорогие машины на ходу.',
+  city: '', subscribers: 16300, channel: 'perekypskydvij', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['dimon-d'] = board('dimon-d', {
+  name: 'Димон Д', plate: 'ДИМОН Д', person: 'Лично проверенные авто', title: 'Димон Д',
+  tagline: 'Юмор, спорт и продажа лично проверенных авто.',
+  city: '', subscribers: 51300, channel: 'mydmitriyacc', a: '#5ccd6a', b: '#0e2e12'
+});
+window.SELLERS['pervaya-cena'] = board('pervaya-cena', {
+  name: 'Первая цена', plate: 'ПЕРВАЯ ЦЕНА', person: 'Срочный выкуп', title: 'Первая цена',
+  tagline: 'Срочный выкуп и продажа авто по первой цене.',
+  city: '', subscribers: 62200, channel: 'pervaya_cena001', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['avtotochka'] = board('avtotochka', {
+  name: 'АвтоТочка', plate: 'АВТОТОЧКА', person: 'Строго по низу рынка', title: 'АвтоТочка',
+  tagline: 'Продажа и выкуп автомобилей строго по низу рынка.',
+  city: '', subscribers: 1860, channel: 'avtotohka', a: '#a67372', b: '#251717'
+});
+window.SELLERS['borovoi-auto'] = board('borovoi-auto', {
+  name: 'Borovoi Auto', plate: 'BOROVOI', person: 'Выкуп и продажа', title: 'Borovoi Auto',
+  tagline: 'Машины с реальными ценами, авто из Японии и Кореи, помощь с доставкой в другие города.',
+  city: '', subscribers: 1710, channel: 'borovoi_auto27', a: '#cb744c', b: '#2f180d'
+});
+window.SELLERS['lpa'] = board('lpa', {
+  name: 'LOW PRICE AUTO', plate: 'LPA', person: 'Выкуп и продажа', title: 'LOW PRICE AUTO',
+  tagline: 'Выкуп и продажа автомобилей по низу рынка, работают 24/7.',
+  city: 'Воронеж', subscribers: 3290, channel: 'lowpriceauto36', a: '#727ca6', b: '#171a25'
+});
+window.SELLERS['ars-auto'] = board('ars-auto', {
+  name: 'ARS-AUTO', plate: 'ARS-AUTO', person: 'Выкуп и продажа', title: 'ARS-AUTO',
+  tagline: 'Выкуп и продажа авто ниже рынка по всей России.',
+  city: 'Чебоксары', subscribers: 3660, channel: 'Ars_avto_cheb21', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['kuzbass-auto'] = board('kuzbass-auto', {
+  name: 'КузбассАвтоМаркет', plate: 'КУЗБАСС', person: 'Выгодные авто', title: 'КузбассАвтоМаркет',
+  tagline: 'Надёжный путь к выгодному авто.',
+  city: '', subscribers: 3640, channel: 'KuzbassAutoMarket', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['perekupil'] = board('perekupil', {
+  name: 'PEREKUPIL АВТО', plate: 'PEREKUPIL', person: 'Выкуп в любом состоянии', title: 'PEREKUPIL АВТО',
+  tagline: 'Выкуп авто в любом состоянии и японские машины.',
+  city: '', subscribers: 11100, channel: 'perekupilfatei', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['friends-auto'] = board('friends-auto', {
+  name: 'FRIENDS AUTO', plate: 'FRIENDS AUTO', person: 'Лучшие цены', title: 'FRIENDS AUTO',
+  tagline: 'Лучшие цены на автомобили и комиссионная продажа.',
+  city: '', subscribers: 1420, channel: 'friendsauto72', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['rich-auto'] = board('rich-auto', {
+  name: 'Rich Auto', plate: 'RICH AUTO', person: 'Продажа и подбор', title: 'Rich Auto',
+  tagline: 'Продажа, выкуп и подбор автомобилей, trade-in.',
+  city: 'Ростов-на-Дону', subscribers: 50, channel: 'rich_auto_rnd', a: '#e8e8e8', b: '#2a2a2a'
+});
+window.SELLERS['andryuha-na-hajpe'] = board('andryuha-na-hajpe', {
+  name: 'Андрюха На Хайпе', plate: 'НА ХАЙПЕ', person: 'Машины и выкуп', title: 'Андрюха На Хайпе',
+  tagline: 'Перекуп: машины в продаже и выкуп авто.',
+  city: '', subscribers: 5240, channel: 'babincov1', a: '#e8e8e8', b: '#2a2a2a'
+});
+
 // Not connected yet: public channel facts only, no cars and no phones until the seller agrees
 window.SELLERS['mr-perekup'] = {
   id: 'mr-perekup',

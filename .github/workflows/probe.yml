@@ -1,24 +1,31 @@
 # One-off: check candidate channels before adding them (collector/probe.py). Nothing goes to the site.
+# channels = "dry" runs the whole collector from an empty state and keeps cars.js and review.json as an artifact.
 name: Probe channels
 
 on:
   workflow_dispatch:
     inputs:
       channels:
-        description: 'Channel names separated by spaces'
+        description: 'Channel names separated by spaces, or "dry"'
         required: true
 
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install --quiet pillow
-      - run: python3 collector/probe.py probe ${{ inputs.channels }}
+      - if: inputs.channels != 'dry'
+        run: python3 collector/probe.py probe ${{ inputs.channels }}
+      - if: inputs.channels == 'dry'
+        run: |
+          mkdir -p work out probe
+          python3 collector/collect.py --state work/state.json --review work/review.json --out out | tee probe/log.txt
+          cp out/assets/js/cars.js work/review.json probe/
       - uses: actions/upload-artifact@v4
         with:
           name: probe

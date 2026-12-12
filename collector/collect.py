@@ -48,6 +48,8 @@ def load_state(path):
         out['notified'] = state['notified']
     if 'pages' in state:  # car pages already on the server and their hashes (collector/pages.py)
         out['pages'] = state['pages']
+    if 'tg' in state:  # what tools/tg_post.py already posted to @lowcarmarket
+        out['tg'] = state['tg']
     return out
 
 
@@ -177,6 +179,24 @@ def defang(x):
 NOTIFY_HOURS = 6  # a car older than this is not news any more (a channel added later, a long outage)
 
 
+def cross_dupes(cars):
+    """A car reposted by another channel (paid ads travel between reseller channels): same make, model,
+    year, price within 1% and mileage within 3% (when both give it: 195 and 199 thousand km in two reposts), posted within 7 days. The first post stays."""
+    keep, dropped = [], 0
+    for c in sorted(cars, key=lambda c: c['date']):
+        twin = c.get('via_channel') and c.get('year') and any(
+            o.get('via_channel') and o['seller'] != c['seller'] and o['make'] == c['make'] and o.get('year') == c['year']
+            and (o['model'] or ' ').split()[0].lower() == (c['model'] or ' ').split()[0].lower()
+            and abs(o['price'] - c['price']) <= o['price'] * .01
+            and (not o.get('mileage') or not c.get('mileage') or abs(o['mileage'] - c['mileage']) <= max(5000, o['mileage'] * .03))
+            and datetime.fromisoformat(c['date']) - datetime.fromisoformat(o['date']) <= timedelta(days=7) for o in keep)
+        if twin:
+            dropped += 1
+        else:
+            keep.append(c)
+    return keep, dropped
+
+
 def new_cars(state, ready, now):
     """Cars for push notifications (tools/notify.py): free, not announced before, posted recently.
     The very first run only remembers what is already on the site, so nobody gets a flood."""
@@ -235,6 +255,9 @@ def main():
         print(f"  {src.CHANNEL}: {'НЕ ПРОЧИТАН' if src.CHANNEL in failed else 'ok'}, новых постов {sum(k > last for k in posts)}, "
               f"машин {len(c)}, последний пост {newest[:16] if newest else 'нет за ' + str(src.KEEP_DAYS) + ' дн.'}{quiet}")
 
+    cars, twins = cross_dupes(cars)
+    if twins:
+        print(f'  reposts of the same car in another channel: {twins} dropped')
     ready = []
     with ThreadPoolExecutor(WORKERS) as pool:
         for car in cars:

@@ -1,4 +1,4 @@
-"""Reseller channels written in free text (since 13.11.2026): 18 channels, list in SOURCES at the bottom.
+"""Reseller channels written in free text (since 13.11.2026): 36 channels, list in SOURCES at the bottom.
 
 One rule set, small differences per channel in SOURCES at the bottom. Like the board channel, a car
 here is one card that opens its post: phones, VIN, addresses and names never leave this file.
@@ -19,13 +19,18 @@ from build_data import BODY, HIST, TECH, clean, paint_map
 import nizherinka as nz
 
 UNIT = r'(к|k|тыс|млн|миллион\w*|🍋|₽|р)?'
-NUM = r'(\d[\d\s.,]*\d|\d)'
+NUM = r'(\d[\d \t\u00a0.,]*\d|\d)'  # no line breaks: "2.690.000\n89..." is a price and a phone
 PRICE = [re.compile(p, re.I | re.S) for p in (
     r'(?:мо[яю]|наш[аеу])\s+цен[аеу][^\d]{0,40}?' + NUM + r'\s*' + UNIT,
     r'(?<![а-яё])цен(?:[аеу]|ник)(?![а-яё])[^\d]{0,40}?' + NUM + r'\s*' + UNIT,
     r'(?<![\wа-яё])за\s+' + NUM + r'\s*' + UNIT + r'(?![\wа-яё])',
     r'(?m)^[^\w\n]*' + NUM + r'\s*(к|k|тыс)?\s*(?:₽|руб)',  # a line with only the price: "💵255.000₽", "🔥485k ₽🔥"
+    r'(?m)^[^\w\n]*' + NUM + r'\s*(🍋|тр|т\.\s?р)(?![а-яё])',  # "1.340.000 🍋", "260тр"
+    r'(?im)^[^\w\n]*до\s+' + NUM + r'\s*' + UNIT + r'(?![\wа-яё])',  # "До 420.000₽ / Смотрите рынок": the price before the sale
 )]
+# a line about the market can still carry the asking price after it: "Смотрим рынок, моя цена будет до 3.600.000"
+OWN_PRICE = re.compile(r'(?:мо[яю]|наш[аеу])\s+цен\w*|(?<![а-яё])цен[аы]\s+будет', re.I)
+KEYCAP = re.compile('(\\d)\ufe0f?\u20e3')  # "2️⃣.2️⃣5️⃣0️⃣" -> "2.250"
 MARKET = re.compile(r'(?:рын(?:ок|очн\w*)|оценк\w*|стоимост\w*|старт цен\w*)[^\d\n]{0,30}' + NUM + r'\s*' + UNIT, re.I)
 MARKET_LINE = re.compile(r'рын(?:ок|очн)|оценк|стоимост|старт цен|запас|зазор', re.I)
 FOLLOW = re.compile(r'брониру', re.I)          # "бронируй", "Бронируем": the post under the review video
@@ -61,7 +66,12 @@ MODEL_ONLY = {  # the brand is often left out: "LANCER 2005 г.в", "Escalade з
 }
 MORE_BRANDS = [(r'(?-i:MB)|Мерс|Мерин', 'Mercedes'), (r'Cadillac|Кадиллак', 'Cadillac'), (r'Genesis', 'Genesis'), (r'Exeed', 'Exeed'), (r'Changan', 'Changan'),
                (r'Omoda', 'Omoda'), (r'Tank', 'Tank'), (r'Datsun|Датсун', 'Datsun'), (r'УАЗ|UAZ', 'УАЗ'),
-               (r'Chrysler', 'Chrysler'), (r'Dodge', 'Dodge'), (r'Smart', 'Smart'), (r'Acura', 'Acura')]
+               (r'Chrysler', 'Chrysler'), (r'Dodge', 'Dodge'), (r'Smart', 'Smart'), (r'Acura', 'Acura'),
+               # 12.12.2026, third batch of channels: more premium and Chinese cars
+               (r'Bentley|Бентли', 'Bentley'), (r'Jaguar|Ягуар', 'Jaguar'), (r'Maserati|Мазерати', 'Maserati'), (r'Lincoln', 'Lincoln'),
+               (r'Tesla|Тесла', 'Tesla'), (r'Zeekr', 'Zeekr'), (r'BYD', 'BYD'), (r'Jetour', 'Jetour'), (r'Hongqi', 'Hongqi'),
+               (r'SsangYong|Ссанг ?Йонг', 'SsangYong'), (r'Fiat|Фиат', 'Fiat'), (r'Rolls[- ]Royce', 'Rolls-Royce'), (r'Hummer|Хаммер', 'Hummer'),
+               (r'GMC', 'GMC'), (r'Saab', 'Saab'), (r'Seat', 'Seat'), (r'Alfa Romeo', 'Alfa Romeo')]
 TRANS = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
                  ['a', 'b', 'v', 'g', 'd', 'e', 'e', 'zh', 'z', 'i', 'i', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f',
                   'h', 'ts', 'ch', 'sh', 'sch', '', 'y', '', 'e', 'yu', 'ya']))
@@ -80,7 +90,8 @@ def rub(s, unit=''):
 
 def price_of(text):
     """Asking price, not the market: lines about the market are left out first."""
-    t = '\n'.join(l for l in text.split('\n') if not MARKET_LINE.search(l))
+    lines = KEYCAP.sub(r'\1', text).split('\n')
+    t = '\n'.join(l if not MARKET_LINE.search(l) else l[OWN_PRICE.search(l).start():] if OWN_PRICE.search(l) else '' for l in lines)
     for rx in PRICE:
         for m in rx.finditer(t):
             v = rub(m.group(1), m.group(2))
@@ -91,6 +102,8 @@ def price_of(text):
 
 def market_of(text):
     for m in MARKET.finditer(text):
+        if OWN_PRICE.search(m.group(0)):  # "смотрим рынок, моя цена 3.600.000": that number is the asking price
+            continue
         v = rub(m.group(1), m.group(2))
         if 50_000 <= v <= 60_000_000:
             return v
@@ -127,6 +140,7 @@ def name_of(lines):
                     model = ''  # "Suzuki СНИЖЕНИЕ", "BMW на Авито": not a model
                 model = ' '.join(w[0].upper() + w[1:] if w[0].islower() and re.match('[a-z]', w) else w for w in model.split())
                 model = ' '.join(w.upper() if re.search(r'\d', w) and len(w) <= 6 else w for w in model.split())
+                model = model.strip(' .,')  # "FX35." at the end of a sentence
                 if model:
                     return make, model
         low = s.lower()
@@ -280,7 +294,7 @@ def dedupe(cars):
     """The same car gets reposted, sometimes with a new price or without the year: keep the newest post."""
     out = []
     for d in sorted(cars, key=lambda d: d['id'], reverse=True):
-        twin = any(o['make'] == d['make'] and o['model'].split()[0] == d['model'].split()[0]
+        twin = any(o['make'] == d['make'] and o['model'].split()[0].lower() == d['model'].split()[0].lower()  # "RIO" and "Rio"
                    and (not o['year'] or not d['year'] or o['year'] == d['year'])
                    and abs(o['price'] - d['price']) <= o['price'] * .2
                    and datetime.fromisoformat(o['date']) - datetime.fromisoformat(d['date']) <= timedelta(days=7) for o in out)
@@ -315,4 +329,23 @@ SOURCES = (
     source('perecupskostey', 'kostya-v-dele'),
     source('Auto2D181', '2d-auto'),
     source('evanperekup', 'evan-perekup'),
+    # third batch, 12.12.2026
+    source('benauto777', 'ben-auto'),
+    source('chester_perekup76', 'chester'),
+    source('PONIZU61', 'ponizu61'),
+    source('PontorezkaSALE7777', 'pontorezka'),
+    source('RevUpCars999', 'revup-cars'),
+    source('TurAvto71', 'tur-avto'),
+    source('perekypskydvij', 'perekupskij-dvizh'),
+    source('mydmitriyacc', 'dimon-d'),
+    source('pervaya_cena001', 'pervaya-cena'),
+    source('avtotohka', 'avtotochka'),
+    source('borovoi_auto27', 'borovoi-auto'),
+    source('lowpriceauto36', 'lpa'),
+    source('Ars_avto_cheb21', 'ars-auto'),
+    source('KuzbassAutoMarket', 'kuzbass-auto'),
+    source('perekupilfatei', 'perekupil'),
+    source('friendsauto72', 'friends-auto'),
+    source('rich_auto_rnd', 'rich-auto'),
+    source('babincov1', 'andryuha-na-hajpe'),
 )

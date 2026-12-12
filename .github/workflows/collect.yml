@@ -39,6 +39,12 @@ jobs:
           python3 tools/push.py get state.json work/state.json
       - name: Collect
         run: python3 collector/collect.py --state work/state.json --review work/review.json --out out ${{ inputs.recheck && '--recheck' || '' }}
+      - name: Post the best new car to the Telegram channel
+        # tools/tg_post.py remembers what it posted in work/state.json, which goes to the server next
+        continue-on-error: true
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+        run: python3 tools/tg_post.py work/state.json out
       - name: Send to the server
         if: always()
         run: |
