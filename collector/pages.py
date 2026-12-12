@@ -3,6 +3,10 @@
   /avto/<slug>/           one car: photo, price, gap to market, seller's notes, button to the Telegram post
   /avto/<make>/           every car of one make
   /avto/                  all makes and the newest cars
+  /perekupy/<id>/         every car of one Telegram channel, /perekupy/ lists the channels
+  /goroda/<city>/         every car in one city, /goroda/<city>/<make>/ when a make has 3+ cars there,
+                          /goroda/ lists the cities. Only cities that really have cars get a page:
+                          empty city pages would be doorways and hurt the whole site in Yandex.
   /sitemap-cars.xml       all of the above, listed in robots.txt next to sitemap.xml
 
 Called by collect.py every run. A page is written to the output folder only when its HTML changed
@@ -29,6 +33,15 @@ TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэю�
                'c', 'ch', 'sh', 'shch', '', 'y', '', 'e', 'yu', 'ya']))
 CITY_IN = {'Санкт-Петербург': 'в Санкт-Петербурге', 'Москва': 'в Москве', 'Казань': 'в Казани', 'Челябинск': 'в Челябинске',
            'Екатеринбург': 'в Екатеринбурге', 'Ивантеевка': 'в Ивантеевке'}
+# blog articles about cities: (slug, city, publish date); a city page links its article, /goroda/ links the rest once published
+CITY_POSTS = [('avto-nizhe-rynka-spb', 'Санкт-Петербург', ''), ('avto-nizhe-rynka-moskva', 'Москва', ''),
+              ('avto-nizhe-rynka-kazan', 'Казань', ''), ('avto-nizhe-rynka-chelyabinsk-ekaterinburg', 'Челябинск', ''),
+              ('avto-nizhe-rynka-chelyabinsk-ekaterinburg', 'Екатеринбург', ''), ('avto-nizhe-rynka-novosibirsk', 'Новосибирск', '2026-11-16'),
+              ('avto-nizhe-rynka-krasnodar', 'Краснодар', '2026-11-17'), ('avto-nizhe-rynka-nizhnij-novgorod', 'Нижний Новгород', '2026-11-18'),
+              ('avto-nizhe-rynka-rostov', 'Ростов-на-Дону', '2026-11-19'), ('avto-nizhe-rynka-samara', 'Самара', '2026-11-20'),
+              ('avto-nizhe-rynka-ufa', 'Уфа', '2026-12-16'), ('avto-nizhe-rynka-voronezh', 'Воронеж', '2026-12-18'),
+              ('avto-nizhe-rynka-perm', 'Пермь', '2026-12-21')]
+CITY_MIN_MAKE = 3  # a make gets its own page in a city from this many cars on sale
 STATUS = {'active': ('В продаже', 'https://schema.org/InStock'), 'reserved': ('Под задатком', 'https://schema.org/LimitedAvailability'),
           'sold': ('Продана', 'https://schema.org/SoldOut')}
 e = lambda t: html.escape(str(t if t is not None else ''), quote=True)
@@ -94,7 +107,8 @@ def specs(c, s):
             ('Коробка', c.get('gearbox')), ('Привод', 'Полный' if c.get('awd') else None),
             ('Владельцев по ПТС', c.get('owners')), ('Город', s.get('city')), ('Продавец', s.get('name')),
             ('Telegram-канал', '@' + s['channel'] if s.get('channel') else None)]
-    return ''.join(f'<tr><th>{k}</th><td>{e(v)}</td></tr>' for k, v in rows if v)
+    cell = lambda k, v: f'<a href="/goroda/{city_slug(v)}/">{e(v)}</a>' if k == 'Город' else e(v)
+    return ''.join(f'<tr><th>{k}</th><td>{cell(k, v)}</td></tr>' for k, v in rows if v)
 
 
 def notes(c):
@@ -166,11 +180,11 @@ ym({METRIKA},'init',{{ssr:true,clickmap:true,referrer:document.referrer,url:loca
 </script>
 </head>
 <body>
-<header class="top"><a class="logo" href="/">КАР<b>МАРКЕТ</b></a><nav><a href="/#catalog">Каталог</a><a href="/avto/">Марки</a><a href="/perekupy/">Каналы</a><a href="/live.html">Эфир</a><a href="/blog/">Блог</a></nav></header>
+<header class="top"><a class="logo" href="/">КАР<b>МАРКЕТ</b></a><nav><a href="/#catalog">Каталог</a><a href="/avto/">Марки</a><a href="/perekupy/">Каналы</a><a href="/goroda/">Города</a><a href="/live.html">Эфир</a><a href="/blog/">Блог</a></nav></header>
 <main class="w">
 {body}
 </main>
-<footer><div class="w" style="padding:0">КарМаркет Россия собирает машины из Telegram-каналов перекупов. Сайт машины не продаёт: цена, состояние и сделка - у продавца в его посте. <a href="/avto/">Все марки</a> · <a href="/perekupy/">Каналы перекупов</a> · <a href="/blog/">Блог</a></div></footer>
+<footer><div class="w" style="padding:0">КарМаркет Россия собирает машины из Telegram-каналов перекупов. Сайт машины не продаёт: цена, состояние и сделка - у продавца в его посте. <a href="/avto/">Все марки</a> · <a href="/goroda/">Города</a> · <a href="/perekupy/">Каналы перекупов</a> · <a href="/blog/">Блог</a></div></footer>
 </body>
 </html>
 """
@@ -231,7 +245,7 @@ def car_page(c, cars, S):
 <div><div class="price">{rub(c['price'])}<span class="st {c['status']}">{label}</span></div>
 {f'<div class="gap">-{krub(c["gap"])} к рынку</div>' if c.get('gap') else ''}
 {f'<div class="mkt">Рынок по оценке продавца: {rub(mkt)}</div>' if mkt else ''}
-<a class="btn" href="{e(c['source'])}" target="_blank" rel="noopener">Открыть объявление в Telegram</a>
+<a class="btn" href="{e(c['source'])}" target="_blank" rel="noopener" onclick="window.ym&&ym({METRIKA},'reachGoal','tg',{{seller:'{e(c['seller'])}'}})">Открыть объявление в Telegram</a>
 <a class="btn2" href="/perekupy/{e(c['seller'])}/">Все машины {e(s['name'])}</a>
 <table>{specs(c, s)}</table></div>
 </div>
@@ -328,6 +342,102 @@ def sellers_hub(all_sellers, S):
                  '/perekupy/', body)
 
 
+def city_of(c, S):
+    return c.get('city') or S.get(c['seller'], {}).get('city') or ''
+
+
+def city_in(city):
+    return CITY_IN.get(city) or f'в городе {city}'
+
+
+def city_slug(city):
+    return translit(city) or 'gorod'
+
+
+def city_post(city, today):
+    return next((p for p, c, d in CITY_POSTS if c == city and d[:10] <= today), None)
+
+
+def city_page(city, items, makes, S, cities, today):
+    """Every car in one city: numbers in the lead are real, so the page is not a doorway."""
+    on = [x for x in items if x['status'] != 'sold']
+    cs, where = city_slug(city), city_in(city)
+    path = f'/goroda/{cs}/'
+    lo = min((x['price'] for x in on), default=0)
+    gaps = [x['gap'] for x in on if x.get('gap')]
+    chans = sorted({x['seller'] for x in on}, key=lambda sid: -sum(y['seller'] == sid for y in on))
+    top = sorted({x['make'] for x in on}, key=lambda m: -sum(y['make'] == m for y in on))
+    n = len(on)
+    title = f"Машины ниже рынка {where} - {n} {plural(n, 'авто', 'авто', 'авто')} с пробегом от перекупов" + (f" от {krub(lo)}" if lo else '') + ' | КарМаркет'
+    desc = (f"Авто с пробегом ниже рынка {where}: {n} {plural(n, 'машина', 'машины', 'машин')} из Telegram-каналов перекупов"
+            + (f", {', '.join(top[:5])}" if top else '') + ". Цена, зазор до рынка и ссылка на пост продавца.")
+    lead = (f"Сейчас {where} {n} {plural(n, 'машина', 'машины', 'машин')} в продаже и под задатком из "
+            f"{len(chans)} {plural(len(chans), 'Telegram-канала', 'Telegram-каналов', 'Telegram-каналов')} перекупов"
+            + (f", дешевле всего за {rub(lo)}" if lo else '')
+            + (f". В среднем ниже рынка на {krub(sum(gaps) // len(gaps))}, самый большой зазор {krub(max(gaps))}" if gaps else '')
+            + (f". Больше всего машин марок {', '.join(top[:4])}" if top else '') + '. '
+            'Список обновляется каждые несколько минут, проданные машины пропадают сами. Перед покупкой проверьте машину по VIN и на осмотре.')
+    post = city_post(city, today)
+    ld = [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': f'Машины ниже рынка {where}', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + url(x), 'name': name(x)} for i, x in enumerate(items[:50])]},
+          {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+              {'@type': 'ListItem', 'position': 1, 'name': 'КарМаркет', 'item': SITE + '/'},
+              {'@type': 'ListItem', 'position': 2, 'name': 'Города', 'item': SITE + '/goroda/'},
+              {'@type': 'ListItem', 'position': 3, 'name': city}]}]
+    body = (f'<div class="crumbs"><a href="/">Главная</a> / <a href="/goroda/">Города</a> / {e(city)}</div>'
+            f'<h1>Машины ниже рынка {e(where)}</h1><p class="lead">{e(lead)}</p>'
+            + (('<ul class="tags">' + ''.join(f'<li><a href="/goroda/{cs}/{ms}/">{e(m)} <small>{k}</small></a></li>' for m, ms, k in makes) + '</ul>') if makes else '')
+            + '<ul class="cards">' + ''.join(card(x, S.get(x['seller'], {})) for x in items) + '</ul>'
+            + (('<h2>Каналы перекупов ' + e(where) + '</h2><ul class="tags">'
+                + ''.join(f'<li><a href="/perekupy/{e(sid)}/">{e(S.get(sid, {}).get("name") or sid)}</a></li>' for sid in chans) + '</ul>') if chans else '')
+            + '<h2>Другие города</h2><ul class="tags">'
+            + ''.join(f'<li><a href="/goroda/{city_slug(c)}/">{e(c)} <small>{k}</small></a></li>' for c, k in cities if c != city) + '</ul>'
+            + '<p>' + (f'<a href="/blog/{post}/">Как купить авто ниже рынка {e(where)}</a> · ' if post else '')
+            + '<a href="/blog/proverka-avto-pered-pokupkoj/">Чек-лист проверки</a> · <a href="/#catalog">Каталог с фильтрами</a></p>')
+    return shell(title, desc, path, body, ld, noindex=not on, img=on[0]['card'] if on and on[0].get('card') else None)
+
+
+def city_make_page(city, make, ms, items, S):
+    on = [x for x in items if x['status'] != 'sold']
+    cs, where = city_slug(city), city_in(city)
+    path = f'/goroda/{cs}/{ms}/'
+    lo = min((x['price'] for x in on), default=0)
+    models = sorted({x['model'] for x in on if x['model']})
+    n = len(on)
+    title = f"{make} с пробегом {where} ниже рынка - {n} {plural(n, 'машина', 'машины', 'машин')}" + (f" от {krub(lo)}" if lo else '') + ' | КарМаркет'
+    desc = (f"Купить {make} с пробегом {where} ниже рынка: {n} {plural(n, 'объявление', 'объявления', 'объявлений')} от перекупов"
+            + (f" ({', '.join(models[:6])})" if models else '') + ". Цена, зазор до рынка и пост продавца.")
+    lead = (f"{make} {where}: {n} {plural(n, 'машина', 'машины', 'машин')} от перекупов" + (f", модели {', '.join(models[:10])}" if models else '')
+            + (f", от {rub(lo)}" if lo else '') + '. Машины собираются из Telegram-каналов автоматически, нажмите на машину, '
+            'чтобы увидеть цену, зазор до рынка и пост продавца.')
+    ld = [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': f'{make} {where}', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + url(x), 'name': name(x)} for i, x in enumerate(items[:50])]}]
+    body = (f'<div class="crumbs"><a href="/">Главная</a> / <a href="/goroda/">Города</a> / <a href="/goroda/{cs}/">{e(city)}</a> / {e(make)}</div>'
+            f'<h1>{e(make)} с пробегом {e(where)}</h1><p class="lead">{e(lead)}</p>'
+            '<ul class="cards">' + ''.join(card(x, S.get(x['seller'], {})) for x in items) + '</ul>'
+            f'<p><a href="/goroda/{cs}/">Все машины {e(where)}</a> · <a href="/avto/{ms}/">{e(make)} во всех городах</a> · <a href="/#catalog">Каталог с фильтрами</a></p>')
+    return shell(title, desc, path, body, ld, noindex=not on)
+
+
+def cities_hub(cities, today):
+    others = []
+    for p, c, d in CITY_POSTS:
+        if c not in dict(cities) and d[:10] <= today and p not in [x for x, _ in others]:
+            others.append((p, c))
+    total = sum(k for _, k in cities)
+    body = ('<div class="crumbs"><a href="/">Главная</a> / Города</div><h1>Машины ниже рынка по городам России</h1>'
+            f'<p class="lead">{total} {plural(total, "машина", "машины", "машин")} от перекупов в {len(cities)} '
+            f'{plural(len(cities), "городе", "городах", "городах")}. Город берётся из канала продавца: там машину можно посмотреть вживую. '
+            'Новые каналы и города добавляются, когда в них появляются перекупы с хорошими ценами.</p><ul class="tags">'
+            + ''.join(f'<li><a href="/goroda/{city_slug(c)}/">{e(c)} <small>{k}</small></a></li>' for c, k in cities) + '</ul>'
+            + (('<h2>Как искать машину ниже рынка в других городах</h2><ul class="tags">'
+                + ''.join(f'<li><a href="/blog/{p}/">{e(c)}</a></li>' for p, c in others) + '</ul>') if others else '')
+            + '<p><a href="/avto/">Машины по маркам</a> · <a href="/perekupy/">Каналы перекупов</a></p>')
+    return shell(f'Машины ниже рынка по городам России - {total} авто от перекупов | КарМаркет',
+                 'Авто с пробегом ниже рынка по городам: ' + ', '.join(c for c, _ in cities[:6]) + '. Машины из Telegram-каналов перекупов с ценой и зазором до рынка.',
+                 '/goroda/', body)
+
+
 def plural(n, a, b, c):
     n = abs(n) % 100
     return c if 10 < n < 20 else a if n % 10 == 1 else b if 2 <= n % 10 <= 4 else c
@@ -382,6 +492,36 @@ def build(cars, out, state, trusted=True):
         written.append('/perekupy/')
     pages['/perekupy/'] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max((x['date'][:10] for x in cars), default='')}
     live |= {f'/perekupy/{x}/' for x in by_seller} | {'/perekupy/'}
+    today = datetime.now().strftime('%Y-%m-%d')
+    by_city = {}
+    for c in cars:
+        if city_of(c, S):
+            by_city.setdefault(city_of(c, S), []).append(c)
+    cities = sorted(((x, sum(c['status'] != 'sold' for c in v)) for x, v in by_city.items()), key=lambda g: (-g[1], g[0]))
+    cities = [(x, k) for x, k in cities if k]
+    for city, k in cities:
+        items, cs = order(by_city[city]), city_slug(city)
+        mk = {}
+        for c in items:
+            if c['status'] != 'sold':
+                mk.setdefault((c['make'], make_slug(c)), []).append(c)
+        makes = sorted(((m, ms, len(v)) for (m, ms), v in mk.items() if len(v) >= CITY_MIN_MAKE), key=lambda g: (-g[2], g[0]))
+        for m, ms, _ in makes:
+            p, t = f'/goroda/{cs}/{ms}/', city_make_page(city, m, ms, [x for x in items if x['make'] == m], S)
+            if write(out, p, t, pages, new):
+                written.append(p)
+            pages[p] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max(x['date'][:10] for x in mk[(m, ms)]), 'kind': 'citymake', 't': city, 'm': m}
+            live.add(p)
+        p, t = f'/goroda/{cs}/', city_page(city, items, makes, S, cities, today)
+        if write(out, p, t, pages, new):
+            written.append(p)
+        pages[p] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max(x['date'][:10] for x in items), 'kind': 'city', 't': city}
+        live.add(p)
+    t = cities_hub(cities, today)
+    if write(out, '/goroda/', t, pages, new):
+        written.append('/goroda/')
+    pages['/goroda/'] = {'h': hashlib.sha1(t.encode()).hexdigest()[:12], 'd': max((x['date'][:10] for x in cars), default='')}
+    live.add('/goroda/')
     t = hub_page(groups, cars, S)
     if write(out, '/avto/', t, pages, new):
         written.append('/avto/')
@@ -395,6 +535,10 @@ def build(cars, out, state, trusted=True):
             elif v.get('kind') == 'seller':
                 sid = p.strip('/').split('/')[-1]
                 t = seller_page(sid, S.get(sid, {'name': sid}), [], S, [])
+            elif v.get('kind') == 'city':
+                t = city_page(v.get('t') or '', [], [], S, [], '')
+            elif v.get('kind') == 'citymake':
+                t = city_make_page(v.get('t') or '', v.get('m') or '', p.strip('/').split('/')[-1], [], S)
             else:
                 make = p.strip('/').split('/')[-1]
                 t = make_page(make.capitalize(), make, [], S)

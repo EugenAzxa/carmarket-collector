@@ -56,7 +56,7 @@ def message(cars):
         c = cars[0]
         title = f"{c['title']}: -{short(c['gap'])} к рынку" if c.get('gap') else f"Новая тачка: {c['title']}"
         body = rub(c['price']) + (f", рынок {short(c['market'])}" if c.get('market') else '') + '. Открыть объявление'
-        return {'title': title, 'body': body, 'url': f"{site}/car.html?id={c['slug']}", 'image': image, 'tag': 'cm-' + c['slug']}
+        return {'title': title, 'body': body, 'url': site + (c.get('page') or f"/car.html?id={c['slug']}"), 'image': image, 'tag': 'cm-' + c['slug']}
     n = len(cars)
     lead = f"Лучшая: {best['title']}, {rub(best['price'])}" + (f", -{short(best['gap'])} к рынку" if best.get('gap') else '')
     return {'title': f"{n} {plural(n, 'новая машина', 'новые машины', 'новых машин')} ниже рынка", 'body': lead,

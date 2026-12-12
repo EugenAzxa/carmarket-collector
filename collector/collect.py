@@ -187,7 +187,7 @@ def new_cars(state, ready, now):
         return []
     return [{'slug': c['slug'], 'title': f"{c['make']} {c['model']}" + (f" {c['year']}" if c.get('year') else ''),
              'price': c['price'], 'market': c.get('market') or c.get('avito'), 'gap': c.get('gap'), 'card': c.get('card'),
-             'seller': c['seller']}
+             'seller': c['seller'], 'page': c.get('page') if c.get('via_channel') else None}
             for c in ready if c['slug'] not in seen and c['status'] == 'active'
             and now - datetime.fromisoformat(c['date']) <= timedelta(hours=NOTIFY_HOURS)]
 
@@ -249,6 +249,8 @@ def main():
     ready = [defang(c) for c in ready if SAFE_URL.match(c.get('source') or '')]
     soon = {k: [defang(u) for u in v] for k, v in soon.items()}
     ready.sort(key=lambda c: c['date'], reverse=True)
+    for c in ready:  # the static /avto/ page of every car (collector/pages.py); the catalog links channel posts to it
+        c['page'] = pages.url(c)
     news = new_cars(state, ready, now)
     write_atomic(os.path.join(os.path.dirname(a.state) or '.', 'notify.json'), json.dumps(news, ensure_ascii=False))
     if (a.recheck or not state['rechecked']) and not failed:
